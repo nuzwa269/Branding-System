@@ -1,3 +1,8 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+?>
 <div class="wrap">
 	<h1><?php echo esc_html( sprintf( __( '%s Controls', 'coachpro-ai-teacher-social-branding' ), $platform['name_en'] ) ); ?></h1>
 	<p><?php esc_html_e( 'Edit this platform independently. Save changes before adding or deleting questions.', 'coachpro-ai-teacher-social-branding' ); ?></p>

@@ -1,3 +1,8 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+?>
 <div class="wrap">
 	<h1><?php esc_html_e( 'Data Import & Export', 'coachpro-ai-teacher-social-branding' ); ?></h1>
 	<p><?php esc_html_e( 'Import question data in bulk from CSV or JSON, or export current platform question data.', 'coachpro-ai-teacher-social-branding' ); ?></p>
@@ -61,6 +66,7 @@
 	<hr />
 	<h2><?php esc_html_e( 'Install Demo Data', 'coachpro-ai-teacher-social-branding' ); ?></h2>
 	<p><?php esc_html_e( 'Quickly install platform-specific demo questions. Demo data is generated for the selected social platform only so content appears in the correct section.', 'coachpro-ai-teacher-social-branding' ); ?></p>
+	<p><?php esc_html_e( 'For YouTube, Instagram and TikTok this installs the full set of 10 English and Urdu starter questions. Choose "Replace" to swap out what is there now, or "Append" to add them after your own questions.', 'coachpro-ai-teacher-social-branding' ); ?></p>
 
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 		<input type="hidden" name="action" value="cpai_tsb_save_data" />

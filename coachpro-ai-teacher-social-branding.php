@@ -13,7 +13,7 @@
  * Plugin Name:       COACHPRO AI – Teacher's Social Branding System
  * Plugin URI:        https://coachpro.ai/
  * Description:       An interactive social media branding guidance system for teachers, supporting English and Urdu.
- * Version:           1.0.0
+ * Version:           1.0.2
  * Author:            CoachPro AI
  * Author URI:        https://coachpro.ai/
  * License:           GPL-2.0+
@@ -30,12 +30,13 @@ if ( ! defined( 'WPINC' ) ) {
 /**
  * Currently plugin version.
  */
-define( 'CPAI_TSB_VERSION', '1.0.0' );
+define( 'CPAI_TSB_VERSION', '1.0.2' );
 
 /**
  * The code that runs during plugin activation.
  */
 function activate_cpai_tsb() {
+	require_once plugin_dir_path( __FILE__ ) . 'includes/class-cpai-tsb-default-content.php';
 	require_once plugin_dir_path( __FILE__ ) . 'includes/class-cpai-tsb-activator.php';
 	CPAI_TSB_Activator::activate();
 }
@@ -56,6 +57,12 @@ register_deactivation_hook( __FILE__, 'deactivate_cpai_tsb' );
  * admin-specific hooks, and public-facing site hooks.
  */
 require plugin_dir_path( __FILE__ ) . 'includes/class-cpai-tsb.php';
+
+/**
+ * Bilingual starter content and the one-time content upgrade for existing installs.
+ */
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-cpai-tsb-default-content.php';
+add_action( 'plugins_loaded', array( 'CPAI_TSB_Default_Content', 'maybe_upgrade' ) );
 
 /**
  * Begins execution of the plugin.

@@ -1,3 +1,8 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+?>
 <div class="wrap cpai-tsb-dashboard-wrap">
 	<h1><?php esc_html_e( 'Social Branding Dashboard', 'coachpro-ai-teacher-social-branding' ); ?></h1>
 	<p><?php esc_html_e( 'Manage your active platforms and reserve space for future channels.', 'coachpro-ai-teacher-social-branding' ); ?></p>

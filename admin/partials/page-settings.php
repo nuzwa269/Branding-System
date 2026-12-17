@@ -1,3 +1,8 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+?>
 <div class="wrap">
 	<h1><?php esc_html_e( 'Global Settings', 'coachpro-ai-teacher-social-branding' ); ?></h1>
 	<p><?php esc_html_e( 'Configure system-wide defaults that apply to all platform modules.', 'coachpro-ai-teacher-social-branding' ); ?></p>
