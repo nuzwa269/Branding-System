@@ -21,42 +21,94 @@ class CPAI_TSB_Public {
 		$this->version     = $version;
 	}
 
+	/**
+	 * Register the stylesheet everywhere, but only enqueue it where the shortcode is used.
+	 */
 	public function enqueue_styles() {
-		wp_enqueue_style( $this->plugin_name, plugin_dir_url( __FILE__ ) . 'css/cpai-tsb-public.css', array(), $this->version, 'all' );
+		wp_register_style( $this->plugin_name, plugin_dir_url( __FILE__ ) . 'css/cpai-tsb-public.css', array(), $this->version, 'all' );
+
+		if ( $this->current_post_has_shortcode() ) {
+			wp_enqueue_style( $this->plugin_name );
+		}
 	}
 
+	/**
+	 * Register the script everywhere, but only enqueue it where the shortcode is used.
+	 *
+	 * The data payload is printed inline by the shortcode, so it is no longer
+	 * localized onto every page of the site.
+	 */
 	public function enqueue_scripts() {
-		wp_enqueue_script( $this->plugin_name, plugin_dir_url( __FILE__ ) . 'js/cpai-tsb-public.js', array( 'jquery' ), $this->version, false );
+		wp_register_script( $this->plugin_name, plugin_dir_url( __FILE__ ) . 'js/cpai-tsb-public.js', array( 'jquery' ), $this->version, true );
 
-		$payload = $this->get_public_payload();
+		if ( $this->current_post_has_shortcode() ) {
+			wp_enqueue_script( $this->plugin_name );
+		}
+	}
 
-		wp_localize_script(
-			$this->plugin_name,
-			'cpai_tsb_data',
-			$payload
+	/**
+	 * Whether the current singular post contains the plugin shortcode.
+	 *
+	 * @return bool
+	 */
+	private function current_post_has_shortcode() {
+		if ( ! is_singular() ) {
+			return false;
+		}
+
+		$post = get_post();
+
+		return $post instanceof WP_Post && has_shortcode( $post->post_content, 'coachpro_ai_teacher_social_branding' );
+	}
+
+	/**
+	 * Saved public settings merged with defaults.
+	 *
+	 * @return array
+	 */
+	private function get_public_settings() {
+		$settings = wp_parse_args(
+			get_option( 'cpai_tsb_settings', array() ),
+			array(
+				'dashboard_title'  => "COACHPRO AI\nTeacher's Social Branding System",
+				'default_language' => 'en',
+				'show_branding'    => 1,
+			)
 		);
+
+		$settings['default_language'] = in_array( $settings['default_language'], array( 'en', 'ur' ), true ) ? $settings['default_language'] : 'en';
+		$settings['show_branding']    = ! empty( $settings['show_branding'] ) ? 1 : 0;
+
+		return $settings;
 	}
 
 	private function get_public_payload() {
 		$platforms = $this->get_public_platforms();
-		$settings  = wp_parse_args(
-			get_option( 'cpai_tsb_settings', array() ),
-			array(
-				'dashboard_title' => "COACHPRO AI\nTeacher's Social Branding System",
-			)
-		);
+		$settings  = $this->get_public_settings();
 
 		return array(
-			'platforms' => $platforms,
-			'strings'   => array(
-				'title'      => $settings['dashboard_title'],
-				'completed'  => 'Questions Completed',
-				'next_phase' => 'اگلے مرحلے پر جائیں',
-				'finish'     => 'Finish',
-				'yes'        => 'Yes',
-				'no'         => 'No',
-				'great_en'   => 'Great! You can move to the next question.',
-				'great_ur'   => 'بہت اچھا! اب اگلے سوال کی طرف بڑھیں۔',
+			'platforms'        => $platforms,
+			'default_language' => $settings['default_language'],
+			'strings'          => array(
+				'title'         => $settings['dashboard_title'],
+				'completed'     => 'Questions Completed',
+				'completed_ur'  => 'سوالات مکمل',
+				'next_phase'    => 'Go to Next Phase',
+				'next_phase_ur' => 'اگلے مرحلے پر جائیں',
+				'finish'        => 'Finish',
+				'finish_ur'     => 'مکمل کریں',
+				'finished'      => 'Well done! You have completed every platform checklist.',
+				'finished_ur'   => 'شاباش! آپ نے تمام پلیٹ فارمز کی چیک لسٹ مکمل کر لی ہے۔',
+				'empty'         => 'Questions will appear here once platform entries are added.',
+				'empty_ur'      => 'سوالات شامل ہونے کے بعد یہاں نظر آئیں گے۔',
+				'load_error'    => 'Unable to load Branding System data. Please refresh the page.',
+				'load_error_ur' => 'برانڈنگ سسٹم کا ڈیٹا لوڈ نہیں ہو سکا۔ براہِ کرم صفحہ دوبارہ لوڈ کریں۔',
+				'yes'           => 'Yes',
+				'yes_ur'        => 'جی ہاں',
+				'no'            => 'No',
+				'no_ur'         => 'نہیں',
+				'great_en'      => 'Great! You can move to the next question.',
+				'great_ur'      => 'بہت اچھا! اب اگلے سوال کی طرف بڑھیں۔',
 			),
 		);
 	}
@@ -111,12 +163,15 @@ class CPAI_TSB_Public {
 		$questions            = isset( $platform['questions'] ) && is_array( $platform['questions'] ) ? $platform['questions'] : array();
 		$normalized_questions = array();
 
-		foreach ( $questions as $index => $question ) {
-			$normalized_questions[] = $this->normalize_question_for_public( $question, $index + 1 );
-		}
+		foreach ( array_values( $questions ) as $index => $question ) {
+			$normalized = $this->normalize_question_for_public( $question, $index + 1 );
 
-		if ( empty( $normalized_questions ) ) {
-			$normalized_questions[] = $this->normalize_question_for_public( array(), 1 );
+			// Blank questions (no text in either language) are admin placeholders; never show them to visitors.
+			if ( '' === trim( $normalized['text_en'] ) && '' === trim( $normalized['text_ur'] ) ) {
+				continue;
+			}
+
+			$normalized_questions[] = $normalized;
 		}
 
 		$platform['id']          = $slug;
@@ -387,7 +442,12 @@ class CPAI_TSB_Public {
 	}
 
 	public function render_shortcode( $atts ) {
-		$cpai_tsb_payload = $this->get_public_payload();
+		// Page builders and widgets can render the shortcode without it being in post_content.
+		wp_enqueue_style( $this->plugin_name );
+		wp_enqueue_script( $this->plugin_name );
+
+		$cpai_tsb_payload  = $this->get_public_payload();
+		$cpai_tsb_settings = $this->get_public_settings();
 		ob_start();
 		include plugin_dir_path( __FILE__ ) . 'partials/public-display.php';
 		return ob_get_clean();

@@ -1,3 +1,8 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+?>
 <div class="wrap">
 	<h1><?php esc_html_e( 'Data Import & Export', 'coachpro-ai-teacher-social-branding' ); ?></h1>
 	<p><?php esc_html_e( 'Import question data in bulk from CSV or JSON, or export current platform question data.', 'coachpro-ai-teacher-social-branding' ); ?></p>

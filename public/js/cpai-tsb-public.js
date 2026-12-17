@@ -6,7 +6,7 @@
 			this.data = data;
 			this.root = rootElement;
 			this.state = {
-				lang: 'en',
+				lang: data.default_language === 'ur' ? 'ur' : 'en',
 				activePlatformIndex: 0,
 				answers: {}
 			};
@@ -25,7 +25,7 @@
 			this.renderTitle();
 			this.renderNav();
 			this.renderContent();
-			this.updateLanguage();
+			this.setLanguage(this.state.lang);
 			this.attachEvents();
 		}
 
@@ -36,7 +36,8 @@
 				return;
 			}
 			const titleEl = this.elements.wrapper.find('.cpai-tsb-main-title');
-			titleEl.html(String(title).replace(/\n/g, '<br>'));
+			const safeTitle = $('<div>').text(String(title)).html();
+			titleEl.html(safeTitle.replace(/\n/g, '<br>'));
 		}
 
 		renderNav() {
@@ -70,7 +71,7 @@
 					`<div class="cpai-progress-shell">
 						<div class="cpai-progress-head">
 							<h3 class="cpai-progress-title" data-en="Optimization Progress" data-ur="ترقی کی پیشرفت">Optimization Progress</h3>
-							<div class="cpai-progress-text">0 / ${totalQuestions} ${this.data.strings.completed}</div>
+							<div class="cpai-progress-text"><span class="cpai-progress-count" dir="ltr">0 / ${totalQuestions}</span> <span class="cpai-progress-label"></span></div>
 						</div>
 						<div class="cpai-progress-track"><div class="cpai-progress-bar" style="width:0%"></div></div>
 					</div>`
@@ -82,12 +83,34 @@
 						platformContainer.append(this.createQuestionCard(q, platform.id, qIndex));
 					});
 				} else {
-					platformContainer.append('<div class="cpai-empty-state">Questions will appear here once platform entries are added.</div>');
+					platformContainer.append(
+						$('<div class="cpai-empty-state"></div>')
+							.attr('data-en', this.str('empty', 'en'))
+							.attr('data-ur', this.str('empty', 'ur'))
+							.text(this.str('empty', this.state.lang))
+					);
 				}
 
-				const nextBtn = $(`<button class="cpai-next-phase-btn" style="display:none;">${this.data.strings.next_phase}</button>`);
-				nextBtn.on('click', () => this.switchPlatform(pIndex + 1));
-				platformContainer.append(nextBtn);
+				const isLastPlatform = pIndex === this.data.platforms.length - 1;
+				const nextKey = isLastPlatform ? 'finish' : 'next_phase';
+				const nextBtn = $('<button type="button" class="cpai-next-phase-btn" style="display:none;"></button>')
+					.attr('data-en', this.str(nextKey, 'en'))
+					.attr('data-ur', this.str(nextKey, 'ur'))
+					.text(this.str(nextKey, this.state.lang));
+				if (isLastPlatform) {
+					const finishMsg = $('<div class="cpai-finish-msg" style="display:none;"></div>')
+						.attr('data-en', this.str('finished', 'en'))
+						.attr('data-ur', this.str('finished', 'ur'))
+						.text(this.str('finished', this.state.lang));
+					nextBtn.on('click', () => {
+						nextBtn.hide();
+						finishMsg.fadeIn(150);
+					});
+					platformContainer.append(nextBtn, finishMsg);
+				} else {
+					nextBtn.on('click', () => this.switchPlatform(pIndex + 1));
+					platformContainer.append(nextBtn);
+				}
 				this.elements.content.append(platformContainer);
 			});
 		}
@@ -111,8 +134,8 @@
 
 			const options = $(
 				`<div class="cpai-options">
-					<button class="cpai-btn btn-no" data-val="no"></button>
-					<button class="cpai-btn btn-yes" data-val="yes"></button>
+					<button type="button" class="cpai-btn btn-no" data-val="no"></button>
+					<button type="button" class="cpai-btn btn-yes" data-val="yes"></button>
 				</div>`
 			);
 
@@ -251,6 +274,7 @@
 			});
 
 			this.elements.langBtns.on('click', (e) => {
+				e.preventDefault();
 				this.setLanguage($(e.currentTarget).data('lang'));
 			});
 
@@ -312,10 +336,22 @@
 			$('html, body').animate({ scrollTop: this.elements.wrapper.offset().top - 100 }, 300);
 		}
 
+		/**
+		 * Look up a UI string for a language; Urdu strings use the "_ur" key.
+		 */
+		str(key, lang) {
+			const strings = this.data.strings || {};
+			if (lang === 'ur' && strings[`${key}_ur`]) {
+				return strings[`${key}_ur`];
+			}
+			return strings[key] || '';
+		}
+
 		setLanguage(lang) {
+			lang = lang === 'ur' ? 'ur' : 'en';
 			this.state.lang = lang;
-			this.elements.langBtns.removeClass('active');
-			this.elements.langBtns.filter(`[data-lang="${lang}"]`).addClass('active');
+			this.elements.langBtns.removeClass('active').attr('aria-pressed', 'false');
+			this.elements.langBtns.filter(`[data-lang="${lang}"]`).addClass('active').attr('aria-pressed', 'true');
 			this.updateLanguage();
 		}
 
@@ -324,6 +360,8 @@
 			const isUrdu = lang === 'ur';
 
 			this.elements.wrapper.attr('dir', isUrdu ? 'rtl' : 'ltr');
+			this.elements.wrapper.attr('lang', isUrdu ? 'ur' : 'en');
+			this.elements.wrapper.toggleClass('cpai-lang-ur', isUrdu).toggleClass('cpai-lang-en', !isUrdu);
 
 			this.elements.nav.find('.cpai-platform-tab').each((i, el) => {
 				const label = isUrdu ? this.data.platforms[i].name_ur : this.data.platforms[i].name_en;
@@ -331,16 +369,17 @@
 			});
 
 			this.elements.content.find('[data-en][data-ur]').each((i, el) => {
-				$(el).text($(el).data(lang));
+				$(el).text($(el).attr(`data-${lang}`));
 			});
 
 			this.elements.content.find('.cpai-question-card').each((i, el) => {
 				this.renderOptimizationPanel($(el));
 			});
 
-			$('.cpai-next-phase-btn').text(isUrdu ? 'اگلے مرحلے پر جائیں' : 'Go to Next Phase');
-			$('.btn-yes').text(isUrdu ? 'جی ہاں' : 'Yes');
-			$('.btn-no').text(isUrdu ? 'نہیں' : 'No');
+			// Scope to this instance so two shortcodes on one page don't affect each other.
+			this.elements.content.find('.btn-yes').text(this.str('yes', lang) || (isUrdu ? 'جی ہاں' : 'Yes'));
+			this.elements.content.find('.btn-no').text(this.str('no', lang) || (isUrdu ? 'نہیں' : 'No'));
+			this.elements.content.find('.cpai-progress-label').text(this.str('completed', lang));
 		}
 
 		renderOptimizationPanel(card) {
@@ -356,7 +395,9 @@
 			const list = card.find('.cpai-suggestion-list');
 			list.empty();
 			(content.suggestions || []).forEach((item) => {
-				list.append(`<li><span class="cpai-suggestion-icon"><i class="fas fa-check-circle"></i></span><span>${item}</span></li>`);
+				const li = $('<li><span class="cpai-suggestion-icon" aria-hidden="true"><i class="fas fa-check-circle"></i></span><span class="cpai-suggestion-text"></span></li>');
+				li.find('.cpai-suggestion-text').text(String(item));
+				list.append(li);
 			});
 
 			card.find('.cpai-tips-copy').text(content.tips || '');
@@ -414,17 +455,20 @@
 
 			const container = this.elements.content.find(`.cpai-platform-container[data-index="${platformIndex}"]`);
 			const progressBar = container.find('.cpai-progress-bar');
-			const progressText = container.find('.cpai-progress-text');
+			const progressCount = container.find('.cpai-progress-count');
 			const nextBtn = container.find('.cpai-next-phase-btn');
 
 			const percentage = total > 0 ? (count / total) * 100 : 0;
 			progressBar.css('width', `${percentage}%`);
-			progressText.text(`${count} / ${total} ${this.data.strings.completed}`);
+			progressCount.text(`${count} / ${total}`);
 
 			if (total > 0 && count >= total) {
-				nextBtn.fadeIn();
+				if (!container.find('.cpai-finish-msg').is(':visible')) {
+					nextBtn.fadeIn();
+				}
 			} else {
 				nextBtn.hide();
+				container.find('.cpai-finish-msg').hide();
 			}
 		}
 
@@ -494,7 +538,11 @@
 
 	function showLoadingError(wrapper) {
 		const content = wrapper.find('.cpai-tsb-content').first();
-		content.html('<div class="cpai-tsb-loading">Unable to load Branding System data. Please refresh the page.</div>');
+		const isUrdu = wrapper.attr('lang') === 'ur';
+		const message = isUrdu
+			? 'برانڈنگ سسٹم کا ڈیٹا لوڈ نہیں ہو سکا۔ براہِ کرم صفحہ دوبارہ لوڈ کریں۔'
+			: 'Unable to load Branding System data. Please refresh the page.';
+		content.empty().append($('<div class="cpai-tsb-loading"></div>').text(message));
 	}
 
 })( jQuery );

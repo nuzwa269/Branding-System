@@ -20,7 +20,21 @@ class CPAI_TSB_Admin {
 		$this->version     = $version;
 	}
 
-	public function enqueue_styles() {
+	/**
+	 * Whether the current admin screen belongs to this plugin.
+	 *
+	 * @param string $hook_suffix Current admin page hook.
+	 * @return bool
+	 */
+	private function is_plugin_screen( $hook_suffix ) {
+		return is_string( $hook_suffix ) && false !== strpos( $hook_suffix, $this->plugin_name );
+	}
+
+	public function enqueue_styles( $hook_suffix = '' ) {
+		if ( ! $this->is_plugin_screen( $hook_suffix ) ) {
+			return;
+		}
+
 		wp_enqueue_style(
 			$this->plugin_name . '-admin',
 			plugin_dir_url( __FILE__ ) . 'css/cpai-tsb-admin.css',
@@ -30,7 +44,11 @@ class CPAI_TSB_Admin {
 		);
 	}
 
-	public function enqueue_scripts() {
+	public function enqueue_scripts( $hook_suffix = '' ) {
+		if ( ! $this->is_plugin_screen( $hook_suffix ) ) {
+			return;
+		}
+
 		wp_enqueue_media();
 		wp_enqueue_script(
 			$this->plugin_name . '-admin',
