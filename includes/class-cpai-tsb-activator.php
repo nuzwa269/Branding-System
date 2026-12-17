@@ -36,6 +36,9 @@ class CPAI_TSB_Activator {
 				)
 			);
 		}
+
+		// Fill Urdu names and starter questions on platforms that are still empty.
+		CPAI_TSB_Default_Content::maybe_upgrade();
 	}
 
 	/**
@@ -63,12 +66,18 @@ class CPAI_TSB_Activator {
 	 * @return array
 	 */
 	private static function build_platform_defaults( $id, $name, $color, $button_label, $light_color = "#eff6ff", $sort_order = 10, $icon = "" ) {
-		$questions = 'facebook' === $id ? self::default_facebook_questions() : array( self::empty_question( 1 ) );
+		if ( 'facebook' === $id ) {
+			$questions = self::default_facebook_questions();
+		} elseif ( CPAI_TSB_Default_Content::has_questions( $id ) ) {
+			$questions = CPAI_TSB_Default_Content::questions( $id );
+		} else {
+			$questions = array( self::empty_question( 1 ) );
+		}
 
 		return array(
 			'id'           => $id,
 			'name_en'      => $name,
-			'name_ur'      => '',
+			'name_ur'      => CPAI_TSB_Default_Content::platform_name_ur( $id ),
 			'icon'         => $icon,
 			'enabled'      => 1,
 			'sort_order'   => absint( $sort_order ),

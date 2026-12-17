@@ -369,8 +369,16 @@ class CPAI_TSB_Admin {
 			$platforms[ $target_platform ]['questions'] = array();
 		}
 
-		$demo_rows      = $this->build_demo_rows_for_platform( $platforms[ $target_platform ] );
 		$starting_index = count( $platforms[ $target_platform ]['questions'] );
+
+		// YouTube, Instagram and TikTok have full bilingual starter content.
+		$starter_questions = CPAI_TSB_Default_Content::questions( $target_platform );
+		foreach ( $starter_questions as $offset => $question ) {
+			$question['id'] = 'q' . ( $starting_index + $offset + 1 );
+			$platforms[ $target_platform ]['questions'][] = $this->normalize_question_payload( $question, $starting_index + $offset + 1 );
+		}
+
+		$demo_rows = empty( $starter_questions ) ? $this->build_demo_rows_for_platform( $platforms[ $target_platform ] ) : array();
 
 		foreach ( $demo_rows as $offset => $row ) {
 			$platforms[ $target_platform ]['questions'][] = $this->normalize_question_payload(
@@ -836,7 +844,7 @@ class CPAI_TSB_Admin {
 		return array(
 			'id'           => $slug,
 			'name_en'      => $name,
-			'name_ur'      => '',
+			'name_ur'      => CPAI_TSB_Default_Content::platform_name_ur( $slug ),
 			'icon'         => $icon,
 			'enabled'      => 1,
 			'sort_order'   => absint( $sort_order ),
@@ -845,7 +853,7 @@ class CPAI_TSB_Admin {
 			'color'        => $color,
 			'light_color'  => $light_color,
 			'button_label' => $button_label,
-			'questions'    => array( $this->get_empty_question( 1 ) ),
+			'questions'    => CPAI_TSB_Default_Content::has_questions( $slug ) ? CPAI_TSB_Default_Content::questions( $slug ) : array( $this->get_empty_question( 1 ) ),
 		);
 	}
 

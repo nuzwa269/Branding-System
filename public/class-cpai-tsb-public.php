@@ -236,7 +236,12 @@ class CPAI_TSB_Public {
 	}
 
 	private function build_platform_defaults( $slug, $name, $color, $button_label, $light_color = '#eff6ff', $sort_order = 10, $icon = '' ) {
-		$questions = 'facebook' === $slug ? $this->default_facebook_questions() : array(
+		if ( 'facebook' === $slug ) {
+			$questions = $this->default_facebook_questions();
+		} elseif ( CPAI_TSB_Default_Content::has_questions( $slug ) ) {
+			$questions = CPAI_TSB_Default_Content::questions( $slug );
+		} else {
+			$questions = array(
 			array(
 				'id'             => 'q1',
 				'text_en'        => '',
@@ -244,12 +249,13 @@ class CPAI_TSB_Public {
 				'instruction_en' => array( 'title' => '', 'steps' => array(), 'tips' => array(), 'tool' => '', 'tool_link' => '', 'prompt_template' => '' ),
 				'instruction_ur' => array( 'title' => '', 'steps' => array(), 'tips' => array(), 'tool' => '', 'tool_link' => '', 'prompt_template' => '' ),
 			),
-		);
+			);
+		}
 
 		return array(
 			'id'           => $slug,
 			'name_en'      => $name,
-			'name_ur'      => '',
+			'name_ur'      => CPAI_TSB_Default_Content::platform_name_ur( $slug ),
 			'icon'         => $icon,
 			'enabled'      => 1,
 			'sort_order'   => absint( $sort_order ),
